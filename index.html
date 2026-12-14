@@ -124,6 +124,13 @@ footer a{color:var(--pine)}
  body{background:#fff} header.top,#install,#tours,#honest,footer,.stack,.drop,#share .choices,#share label,#share input{display:none!important}
  main{max-width:none} .card,.verdict{box-shadow:none}
 }
+
+html.dark{--paper:#141A1C;--card:#1E2629;--ink:#EEF3F2;--soft:#A8B8B5;--pine:#6FD1C0;--pine-ink:#0E2B27;--pine-tint:#1E332F;--green-bg:#1E3326;--green-ink:#9FD8AE;--amber-bg:#3A2E16;--amber-ink:#F2C879;--red-bg:#3D2421;--red-ink:#F2A49B;--shadow:none}
+html.bigtext body{font-size:23px} html.bigtext h1{font-size:40px} html.bigtext button,html.bigtext .btn{font-size:23px;min-height:72px} html.bigtext input,html.bigtext textarea{font-size:22px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.toolbar button{min-height:48px;padding:8px 14px;font-size:16px;width:auto}
+#net-status{font-weight:700}.hist-item{width:100%;text-align:left;margin:6px 0}.qrbox{text-align:center}.qrbox svg{width:220px;height:220px;max-width:80vw}
+.line-row{grid-template-columns:1fr 70px 90px 100px 44px 44px}
+@media(max-width:560px){.line-row{grid-template-columns:1fr 58px 78px 86px 40px 40px}}
 @media (prefers-reduced-motion:no-preference){
   .rise{animation:rise .18s ease-out}
   @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
@@ -137,6 +144,14 @@ footer a{color:var(--pine)}
   <div class="who"><b>QuoteAudit Pro</b><br>Second Eyes guide</div>
 </header>
 
+<div class="toolbar" id="toolbar" role="toolbar" aria-label="Display and language">
+  <span id="net-status" class="pill pine" role="status">● Online</span>
+  <button class="btn-secondary" id="dark-btn" type="button">🌙 Dark</button>
+  <button class="btn-secondary" id="bigtext-btn" type="button">A+ Big text</button>
+  <button class="btn-secondary" id="lang-btn" type="button">Español</button>
+  <button class="btn-secondary" id="tour-btn" type="button">▶ 30-second tour</button>
+</div>
+<div id="tour-card" class="card" hidden aria-live="polite"></div>
 <!-- ============ CUSTOMER PROOF VIEW (opened from a texted #proof= link) ============ -->
 <section id="proof-view" hidden aria-label="Proof card"></section>
 
@@ -165,11 +180,20 @@ footer a{color:var(--pine)}
   <section id="confirm" class="card" hidden aria-labelledby="confirm-h">
     <h2 id="confirm-h" style="margin-top:0">Check these lines</h2>
     <p>Fix anything read wrong. Then I check the math.</p>
-    <div class="line-row" aria-hidden="true"><b>Item</b><b>Qty</b><b>Price</b><b>Line total</b><span></span></div>
+    <div class="line-row" aria-hidden="true"><b>Item</b><b>Qty</b><b>Price</b><b>Line total</b><span></span><span></span></div>
     <div id="confirm-lines"></div>
     <div class="stack">
       <button class="btn-secondary" id="add-line-btn" type="button">+ Add a line</button>
     </div>
+    <details id="helpers" style="margin-top:14px"><summary style="font-weight:650;cursor:pointer">Helpers: tax, waste, markup / margin</summary>
+      <label for="helper-tax">Tax %</label><input type="text" id="helper-tax" inputmode="decimal" placeholder="e.g. 6">
+      <label for="helper-waste">Waste % (extra material)</label><input type="text" id="helper-waste" inputmode="decimal" placeholder="e.g. 10">
+      <label for="helper-markup">Markup % on cost</label><input type="text" id="helper-markup" inputmode="decimal" placeholder="e.g. 20">
+      <label for="helper-margin">Or target margin %</label><input type="text" id="helper-margin" inputmode="decimal" placeholder="e.g. 25">
+      <div class="stack"><button class="btn-secondary" id="helpers-btn" type="button">Figure it</button>
+      <button class="btn-secondary" id="apply-waste-btn" type="button">Add waste to quantities</button>
+      <button class="btn-secondary" id="add-tax-btn" type="button">Add tax as a line</button></div>
+      <p class="small" id="helpers-out" aria-live="polite"></p></details>
     <label for="confirm-total">Total on the quote (if written)</label>
     <input type="text" id="confirm-total" inputmode="decimal" placeholder="e.g. 4815.00">
     <div class="stack">
@@ -200,6 +224,8 @@ footer a{color:var(--pine)}
     no app needed to read it.</p>
     <label for="contractor-name">Your name or business (shows first on the card)</label>
     <input type="text" id="contractor-name" placeholder="e.g. Your Company Framing" autocomplete="organization">
+    <label for="contractor-logo">Logo words (optional, shows on proof)</label>
+    <input type="text" id="contractor-logo" placeholder="e.g. MF — Morris Framing · Est. 2010" autocomplete="off">
     <details id="detail-fields" style="margin-top:12px">
       <summary style="font-weight:650;cursor:pointer">Add job details (optional) &mdash; prices vary by place and build</summary>
       <p class="small soft">Typed by you, never tracked. GPS only when you tap the button &mdash; it stays in the proof you send, nothing sent anywhere else. Edit or delete it before making your proof.</p>
@@ -244,11 +270,17 @@ footer a{color:var(--pine)}
         <button class="btn-secondary" id="share-sheet-btn" type="button" hidden>Share&hellip;</button>
         <a class="btn btn-secondary" id="preview-link" href="#" target="_blank" rel="noopener">Preview what they see</a>
       </div>
+      <div class="qrbox"><p><b>Share Second Eyes itself</b><br><span class="small soft">Customer or buddy scans this to open the app. Proof links are too long for a reliable QR, so text/email those.</span></p><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 37 37" width="480" height="480" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#ffffff"/><path d="M4,4h1v1h-1zM5,4h1v1h-1zM6,4h1v1h-1zM7,4h1v1h-1zM8,4h1v1h-1zM9,4h1v1h-1zM10,4h1v1h-1zM13,4h1v1h-1zM14,4h1v1h-1zM20,4h1v1h-1zM21,4h1v1h-1zM22,4h1v1h-1zM23,4h1v1h-1zM24,4h1v1h-1zM26,4h1v1h-1zM27,4h1v1h-1zM28,4h1v1h-1zM29,4h1v1h-1zM30,4h1v1h-1zM31,4h1v1h-1zM32,4h1v1h-1zM4,5h1v1h-1zM10,5h1v1h-1zM13,5h1v1h-1zM15,5h1v1h-1zM16,5h1v1h-1zM18,5h1v1h-1zM19,5h1v1h-1zM20,5h1v1h-1zM22,5h1v1h-1zM26,5h1v1h-1zM32,5h1v1h-1zM4,6h1v1h-1zM6,6h1v1h-1zM7,6h1v1h-1zM8,6h1v1h-1zM10,6h1v1h-1zM12,6h1v1h-1zM18,6h1v1h-1zM19,6h1v1h-1zM20,6h1v1h-1zM22,6h1v1h-1zM24,6h1v1h-1zM26,6h1v1h-1zM28,6h1v1h-1zM29,6h1v1h-1zM30,6h1v1h-1zM32,6h1v1h-1zM4,7h1v1h-1zM6,7h1v1h-1zM7,7h1v1h-1zM8,7h1v1h-1zM10,7h1v1h-1zM12,7h1v1h-1zM14,7h1v1h-1zM15,7h1v1h-1zM17,7h1v1h-1zM18,7h1v1h-1zM21,7h1v1h-1zM24,7h1v1h-1zM26,7h1v1h-1zM28,7h1v1h-1zM29,7h1v1h-1zM30,7h1v1h-1zM32,7h1v1h-1zM4,8h1v1h-1zM6,8h1v1h-1zM7,8h1v1h-1zM8,8h1v1h-1zM10,8h1v1h-1zM12,8h1v1h-1zM13,8h1v1h-1zM16,8h1v1h-1zM17,8h1v1h-1zM18,8h1v1h-1zM23,8h1v1h-1zM24,8h1v1h-1zM26,8h1v1h-1zM28,8h1v1h-1zM29,8h1v1h-1zM30,8h1v1h-1zM32,8h1v1h-1zM4,9h1v1h-1zM10,9h1v1h-1zM12,9h1v1h-1zM14,9h1v1h-1zM19,9h1v1h-1zM24,9h1v1h-1zM26,9h1v1h-1zM32,9h1v1h-1zM4,10h1v1h-1zM5,10h1v1h-1zM6,10h1v1h-1zM7,10h1v1h-1zM8,10h1v1h-1zM9,10h1v1h-1zM10,10h1v1h-1zM12,10h1v1h-1zM14,10h1v1h-1zM16,10h1v1h-1zM18,10h1v1h-1zM20,10h1v1h-1zM22,10h1v1h-1zM24,10h1v1h-1zM26,10h1v1h-1zM27,10h1v1h-1zM28,10h1v1h-1zM29,10h1v1h-1zM30,10h1v1h-1zM31,10h1v1h-1zM32,10h1v1h-1zM12,11h1v1h-1zM13,11h1v1h-1zM18,11h1v1h-1zM19,11h1v1h-1zM20,11h1v1h-1zM4,12h1v1h-1zM6,12h1v1h-1zM7,12h1v1h-1zM8,12h1v1h-1zM9,12h1v1h-1zM10,12h1v1h-1zM14,12h1v1h-1zM15,12h1v1h-1zM17,12h1v1h-1zM18,12h1v1h-1zM19,12h1v1h-1zM21,12h1v1h-1zM23,12h1v1h-1zM26,12h1v1h-1zM27,12h1v1h-1zM28,12h1v1h-1zM29,12h1v1h-1zM30,12h1v1h-1zM5,13h1v1h-1zM6,13h1v1h-1zM7,13h1v1h-1zM8,13h1v1h-1zM9,13h1v1h-1zM11,13h1v1h-1zM15,13h1v1h-1zM20,13h1v1h-1zM22,13h1v1h-1zM23,13h1v1h-1zM24,13h1v1h-1zM25,13h1v1h-1zM26,13h1v1h-1zM27,13h1v1h-1zM28,13h1v1h-1zM32,13h1v1h-1zM6,14h1v1h-1zM7,14h1v1h-1zM8,14h1v1h-1zM9,14h1v1h-1zM10,14h1v1h-1zM11,14h1v1h-1zM16,14h1v1h-1zM18,14h1v1h-1zM19,14h1v1h-1zM21,14h1v1h-1zM22,14h1v1h-1zM24,14h1v1h-1zM26,14h1v1h-1zM4,15h1v1h-1zM5,15h1v1h-1zM7,15h1v1h-1zM9,15h1v1h-1zM13,15h1v1h-1zM15,15h1v1h-1zM16,15h1v1h-1zM18,15h1v1h-1zM20,15h1v1h-1zM22,15h1v1h-1zM23,15h1v1h-1zM24,15h1v1h-1zM27,15h1v1h-1zM29,15h1v1h-1zM31,15h1v1h-1zM5,16h1v1h-1zM6,16h1v1h-1zM8,16h1v1h-1zM10,16h1v1h-1zM12,16h1v1h-1zM14,16h1v1h-1zM16,16h1v1h-1zM17,16h1v1h-1zM18,16h1v1h-1zM21,16h1v1h-1zM22,16h1v1h-1zM29,16h1v1h-1zM30,16h1v1h-1zM4,17h1v1h-1zM8,17h1v1h-1zM11,17h1v1h-1zM12,17h1v1h-1zM15,17h1v1h-1zM16,17h1v1h-1zM18,17h1v1h-1zM20,17h1v1h-1zM21,17h1v1h-1zM22,17h1v1h-1zM23,17h1v1h-1zM24,17h1v1h-1zM25,17h1v1h-1zM26,17h1v1h-1zM27,17h1v1h-1zM28,17h1v1h-1zM32,17h1v1h-1zM5,18h1v1h-1zM6,18h1v1h-1zM7,18h1v1h-1zM8,18h1v1h-1zM10,18h1v1h-1zM12,18h1v1h-1zM17,18h1v1h-1zM19,18h1v1h-1zM20,18h1v1h-1zM21,18h1v1h-1zM26,18h1v1h-1zM27,18h1v1h-1zM28,18h1v1h-1zM29,18h1v1h-1zM30,18h1v1h-1zM5,19h1v1h-1zM7,19h1v1h-1zM8,19h1v1h-1zM9,19h1v1h-1zM11,19h1v1h-1zM13,19h1v1h-1zM14,19h1v1h-1zM15,19h1v1h-1zM18,19h1v1h-1zM20,19h1v1h-1zM22,19h1v1h-1zM23,19h1v1h-1zM24,19h1v1h-1zM26,19h1v1h-1zM28,19h1v1h-1zM31,19h1v1h-1zM4,20h1v1h-1zM5,20h1v1h-1zM7,20h1v1h-1zM9,20h1v1h-1zM10,20h1v1h-1zM11,20h1v1h-1zM17,20h1v1h-1zM21,20h1v1h-1zM23,20h1v1h-1zM29,20h1v1h-1zM30,20h1v1h-1zM4,21h1v1h-1zM6,21h1v1h-1zM7,21h1v1h-1zM8,21h1v1h-1zM9,21h1v1h-1zM12,21h1v1h-1zM15,21h1v1h-1zM17,21h1v1h-1zM20,21h1v1h-1zM21,21h1v1h-1zM22,21h1v1h-1zM23,21h1v1h-1zM26,21h1v1h-1zM27,21h1v1h-1zM28,21h1v1h-1zM30,21h1v1h-1zM32,21h1v1h-1zM4,22h1v1h-1zM6,22h1v1h-1zM7,22h1v1h-1zM8,22h1v1h-1zM9,22h1v1h-1zM10,22h1v1h-1zM13,22h1v1h-1zM17,22h1v1h-1zM18,22h1v1h-1zM19,22h1v1h-1zM20,22h1v1h-1zM22,22h1v1h-1zM24,22h1v1h-1zM25,22h1v1h-1zM27,22h1v1h-1zM28,22h1v1h-1zM30,22h1v1h-1zM4,23h1v1h-1zM7,23h1v1h-1zM8,23h1v1h-1zM12,23h1v1h-1zM15,23h1v1h-1zM18,23h1v1h-1zM23,23h1v1h-1zM25,23h1v1h-1zM26,23h1v1h-1zM27,23h1v1h-1zM31,23h1v1h-1zM4,24h1v1h-1zM6,24h1v1h-1zM7,24h1v1h-1zM9,24h1v1h-1zM10,24h1v1h-1zM12,24h1v1h-1zM13,24h1v1h-1zM19,24h1v1h-1zM21,24h1v1h-1zM24,24h1v1h-1zM25,24h1v1h-1zM26,24h1v1h-1zM27,24h1v1h-1zM28,24h1v1h-1zM30,24h1v1h-1zM31,24h1v1h-1zM32,24h1v1h-1zM12,25h1v1h-1zM17,25h1v1h-1zM20,25h1v1h-1zM21,25h1v1h-1zM22,25h1v1h-1zM23,25h1v1h-1zM24,25h1v1h-1zM28,25h1v1h-1zM29,25h1v1h-1zM30,25h1v1h-1zM31,25h1v1h-1zM32,25h1v1h-1zM4,26h1v1h-1zM5,26h1v1h-1zM6,26h1v1h-1zM7,26h1v1h-1zM8,26h1v1h-1zM9,26h1v1h-1zM10,26h1v1h-1zM14,26h1v1h-1zM17,26h1v1h-1zM18,26h1v1h-1zM19,26h1v1h-1zM20,26h1v1h-1zM21,26h1v1h-1zM23,26h1v1h-1zM24,26h1v1h-1zM26,26h1v1h-1zM28,26h1v1h-1zM29,26h1v1h-1zM30,26h1v1h-1zM4,27h1v1h-1zM10,27h1v1h-1zM12,27h1v1h-1zM13,27h1v1h-1zM16,27h1v1h-1zM17,27h1v1h-1zM19,27h1v1h-1zM20,27h1v1h-1zM23,27h1v1h-1zM24,27h1v1h-1zM28,27h1v1h-1zM4,28h1v1h-1zM6,28h1v1h-1zM7,28h1v1h-1zM8,28h1v1h-1zM10,28h1v1h-1zM12,28h1v1h-1zM13,28h1v1h-1zM14,28h1v1h-1zM16,28h1v1h-1zM18,28h1v1h-1zM19,28h1v1h-1zM21,28h1v1h-1zM22,28h1v1h-1zM24,28h1v1h-1zM25,28h1v1h-1zM26,28h1v1h-1zM27,28h1v1h-1zM28,28h1v1h-1zM30,28h1v1h-1zM31,28h1v1h-1zM32,28h1v1h-1zM4,29h1v1h-1zM6,29h1v1h-1zM7,29h1v1h-1zM8,29h1v1h-1zM10,29h1v1h-1zM12,29h1v1h-1zM14,29h1v1h-1zM17,29h1v1h-1zM20,29h1v1h-1zM21,29h1v1h-1zM22,29h1v1h-1zM23,29h1v1h-1zM29,29h1v1h-1zM30,29h1v1h-1zM31,29h1v1h-1zM32,29h1v1h-1zM4,30h1v1h-1zM6,30h1v1h-1zM7,30h1v1h-1zM8,30h1v1h-1zM10,30h1v1h-1zM12,30h1v1h-1zM13,30h1v1h-1zM15,30h1v1h-1zM16,30h1v1h-1zM18,30h1v1h-1zM19,30h1v1h-1zM20,30h1v1h-1zM21,30h1v1h-1zM24,30h1v1h-1zM26,30h1v1h-1zM27,30h1v1h-1zM28,30h1v1h-1zM29,30h1v1h-1zM30,30h1v1h-1zM31,30h1v1h-1zM4,31h1v1h-1zM10,31h1v1h-1zM13,31h1v1h-1zM18,31h1v1h-1zM24,31h1v1h-1zM25,31h1v1h-1zM27,31h1v1h-1zM29,31h1v1h-1zM31,31h1v1h-1zM4,32h1v1h-1zM5,32h1v1h-1zM6,32h1v1h-1zM7,32h1v1h-1zM8,32h1v1h-1zM9,32h1v1h-1zM10,32h1v1h-1zM12,32h1v1h-1zM13,32h1v1h-1zM14,32h1v1h-1zM15,32h1v1h-1zM17,32h1v1h-1zM18,32h1v1h-1zM19,32h1v1h-1zM20,32h1v1h-1zM21,32h1v1h-1zM23,32h1v1h-1zM25,32h1v1h-1zM26,32h1v1h-1zM27,32h1v1h-1zM30,32h1v1h-1z" fill="#000000"/></svg>
+</div>
       <p class="small soft" id="share-msg" role="status" aria-live="polite"></p>
     </div>
   </section>
 </section>
 
+<section id="history" aria-labelledby="history-h"><h2 id="history-h">Past checks on this phone</h2>
+<p class="small soft">Saved only here, never uploaded. Tap one to reopen it.</p>
+<div id="history-list"><p class="soft">No saved checks yet — your real checks will show here.</p></div>
+<div class="stack"><button class="btn-secondary" id="history-clear" type="button">Clear history</button></div></section>
 <!-- ============ INSTALL ============ -->
 <section id="install" aria-labelledby="install-h">
   <h2 id="install-h">Put Second Eyes on your home screen</h2>
@@ -319,9 +351,9 @@ footer a{color:var(--pine)}
 
 <footer>
   <p>Checked with QuoteAudit &mdash; Second Eyes for contractors.<br>
-  Built by Roman Morris, Montana. Stuck?
+  Built by Roman Morris — Second Eyes · Muse / eSuM / Morris build, Montana. Stuck?
   <a href="mailto:OmanMorris@gmail.com">Email Roman</a> &mdash; a person answers.</p>
-  <p class="tiny">Second Eyes v1.0 &middot; works offline after install &middot;
+  <p class="tiny">Second Eyes Morris Build v1.4 &middot; works offline after install &middot;
   your quote never leaves this phone.</p>
 </footer>
 </div><!-- /app-view -->
@@ -517,11 +549,12 @@ function readDetails() {
   var d = { place: g("detail-place"), job: g("detail-job"), supplier: g("detail-supplier") };
   return detailText(d) ? d : null;
 }
-function buildProofPayload(result, contractor, mode, details) {
+function buildProofPayload(result, contractor, mode, details, logo) {
   var p = { v: 1, contractor: contractor || "", mode: mode,
     level: result.level, word: result.word, sample: !!result.sample,
     date: new Date().toISOString().slice(0, 10) };
   if (details && detailText(details)) p.details = details;
+  if (logo) p.logo = String(logo).slice(0,80);
   if (mode === "verdict") {
     p.sentence = result.level === "green"
       ? "Checked line by line. The math verified."
@@ -554,7 +587,7 @@ function renderProofView() {
   var m = location.hash.match(/#proof=([A-Za-z0-9_-]+)/);
   var proofEl = document.getElementById("proof-view");
   var appEl = document.getElementById("app-view");
-  if (!m) { proofEl.hidden = true; appEl.hidden = false; return false; }
+  var tb=document.getElementById("toolbar"); if (!m) { proofEl.hidden = true; appEl.hidden = false; if(tb)tb.hidden=false; return false; } if(tb)tb.hidden=true; document.getElementById("tour-card").hidden=true;
   var p;
   try { p = JSON.parse(b64urlDecode(m[1])); }
   catch (e) {
@@ -582,6 +615,7 @@ function renderProofView() {
     "<p class=\"soft\" style=\"margin-bottom:0\">Proof of a checked quote" +
     (p.sample ? " &nbsp;<span class=\"pill\">SAMPLE DEMO</span>" : "") + "</p>" +
     "<h1>" + who + " checked the math for you.</h1>" +
+    (p.logo ? "<p style=\"font-weight:750;letter-spacing:.03em\">" + esc(p.logo) + "</p>" : "") +
     (detailText(p.details) ? "<p class=\"soft\" style=\"margin-top:0\">" + esc(detailText(p.details)) + "</p>" : "") +
     verdictCard(p) +
     "<div class=\"card\"><h2 style=\"margin-top:0\">What this means</h2><p>" + means + "</p>" +
@@ -624,6 +658,7 @@ function runCheck(text, sample, opts) {
     verdictCard(lastResult) +
     "<p class=\"small soft\">Checked on this phone. Nothing uploaded.</p>";
   document.getElementById("share").hidden = false;
+  if (!sample && lastResult.lines.length) saveHistory(text, lastResult);
   document.getElementById("share-out").hidden = true;
   msg.textContent = "";
   if (!opts.noScroll)
@@ -683,7 +718,9 @@ document.getElementById("make-link-btn").addEventListener("click", function () {
   if (!lastResult) return;
   var name = document.getElementById("contractor-name").value.trim();
   try { localStorage.setItem("secondEyesContractor", name); } catch (e) {}
-  var payload = buildProofPayload(lastResult, name, redactMode, readDetails());
+  var logo = document.getElementById("contractor-logo").value.trim();
+  try { localStorage.setItem("secondEyesLogo", logo); } catch (e) {}
+  var payload = buildProofPayload(lastResult, name, redactMode, readDetails(), logo);
   var url = proofLink(payload);
   document.getElementById("proof-link-text").textContent = url;
   document.getElementById("proof-code").textContent = payload.code;
@@ -725,6 +762,8 @@ document.getElementById("copy-link-btn").addEventListener("click", function () {
   }
 });
 try {
+  var savedLogo = localStorage.getItem("secondEyesLogo");
+  if (savedLogo) document.getElementById("contractor-logo").value = savedLogo;
   var savedName = localStorage.getItem("secondEyesContractor");
   if (savedName) document.getElementById("contractor-name").value = savedName;
 } catch (e) {}
@@ -771,6 +810,7 @@ function confirmRow(l){
    '<input type="text" class="cl-qty" inputmode="decimal" value="'+esc(l.qty)+'" aria-label="Quantity">'+
    '<input type="text" class="cl-price" inputmode="decimal" value="'+esc(l.price)+'" aria-label="Price">'+
    '<input type="text" class="cl-printed" inputmode="decimal" value="'+esc(l.printed)+'" aria-label="Line total">'+
+   '<button type="button" class="cl-dup" aria-label="Duplicate line">&#10697;</button>'+
    '<button type="button" class="cl-del" aria-label="Remove line">&times;</button></div>';
 }
 function showConfirm(lines,total,msg){
@@ -988,6 +1028,149 @@ function ethosTour(stage) {
   }
   el.scrollIntoView({ behavior: "smooth", block: "start" });
 }
+
+
+/* ---------------- Morris build bells ---------------- */
+function saveHistory(text, r){
+  try{
+    var h=JSON.parse(localStorage.getItem("secondEyesHistory")||"[]");
+    h.unshift({date:new Date().toISOString().slice(0,10),word:r.word,level:r.level,
+      total:r.computedSubtotal,gap:r.gap,text:String(text).slice(0,4000)});
+    localStorage.setItem("secondEyesHistory",JSON.stringify(h.slice(0,20)));
+    renderHistory();
+  }catch(e){}
+}
+function renderHistory(){
+  var el=document.getElementById("history-list"); if(!el) return;
+  var h=[]; try{h=JSON.parse(localStorage.getItem("secondEyesHistory")||"[]");}catch(e){}
+  if(!h.length){el.innerHTML='<p class="soft">No saved checks yet — your real checks will show here.</p>';return;}
+  el.innerHTML=h.map(function(x,i){
+    return '<button type="button" class="btn-secondary hist-item" data-hist="'+i+'">'+esc(x.date)+' · '+esc(x.word)+' · '+money(x.total)+(Math.abs(x.gap)>=0.005?' · gap '+money(Math.abs(x.gap)):'')+'</button>';
+  }).join("");
+  el.querySelectorAll("[data-hist]").forEach(function(b){b.addEventListener("click",function(){
+    var item=h[Number(b.getAttribute("data-hist"))];
+    document.getElementById("quote-text").value=item.text; runCheck(item.text,false);
+  });});
+}
+document.getElementById("history-clear").addEventListener("click",function(){
+  try{localStorage.removeItem("secondEyesHistory");}catch(e){} renderHistory();
+});
+renderHistory();
+/* duplicate line */
+document.getElementById("confirm-lines").addEventListener("click",function(ev){
+  if(!ev.target.classList.contains("cl-dup")) return;
+  var r=ev.target.closest(".line-row");
+  var l={label:r.querySelector(".cl-label").value,qty:r.querySelector(".cl-qty").value,
+    price:r.querySelector(".cl-price").value,printed:r.querySelector(".cl-printed").value};
+  r.insertAdjacentHTML("afterend",confirmRow(l));
+});
+/* helpers */
+function confirmLinesData(){
+  var lines=[];
+  document.querySelectorAll("#confirm-lines .line-row").forEach(function(r){
+    var q=parseFloat(r.querySelector(".cl-qty").value)||0,pr=parseFloat(r.querySelector(".cl-price").value)||0;
+    lines.push({row:r,label:r.querySelector(".cl-label").value,qty:q,price:pr,
+      printed:parseFloat(r.querySelector(".cl-printed").value)||round2(q*pr)});
+  }); return lines;
+}
+function helperNums(){
+  var g=function(id){return parseFloat(document.getElementById(id).value)||0;};
+  return {tax:g("helper-tax"),waste:g("helper-waste"),markup:g("helper-markup"),margin:g("helper-margin")};
+}
+document.getElementById("helpers-btn").addEventListener("click",function(){
+  var lines=confirmLinesData(),cost=round2(lines.reduce(function(a,l){return a+l.qty*l.price;},0));
+  var n=helperNums(),out=["Lines cost: "+money(cost)];
+  if(n.waste) out.push("With "+n.waste+"% waste: "+money(round2(cost*(1+n.waste/100))));
+  if(n.tax) out.push("Tax "+n.tax+"%: "+money(round2(cost*n.tax/100))+" · with tax "+money(round2(cost*(1+n.tax/100))));
+  if(n.markup) out.push("Markup "+n.markup+"%: charge "+money(round2(cost*(1+n.markup/100))));
+  if(n.margin&&n.margin<100) out.push("Margin "+n.margin+"%: charge "+money(round2(cost/(1-n.margin/100)))+" (markup is not margin — this is the honest one)");
+  document.getElementById("helpers-out").textContent=out.join(" · ");
+});
+document.getElementById("apply-waste-btn").addEventListener("click",function(){
+  var n=helperNums(); if(!n.waste) return;
+  confirmLinesData().forEach(function(l){
+    var q=round2(l.qty*(1+n.waste/100));
+    l.row.querySelector(".cl-qty").value=q;
+    l.row.querySelector(".cl-printed").value=round2(q*l.price).toFixed(2);
+  });
+  document.getElementById("helpers-out").textContent="Waste added to quantities. Confirm the lines, then check.";
+});
+document.getElementById("add-tax-btn").addEventListener("click",function(){
+  var n=helperNums(),lines=confirmLinesData(),
+      cost=round2(lines.reduce(function(a,l){return a+l.qty*l.price;},0));
+  if(!n.tax) return;
+  var tax=round2(cost*n.tax/100);
+  document.getElementById("confirm-lines").insertAdjacentHTML("beforeend",
+    confirmRow({label:"Tax "+n.tax+"%",qty:1,price:tax,printed:tax}));
+  document.getElementById("helpers-out").textContent="Tax line added: "+money(tax)+".";
+});
+/* display prefs + offline indicator */
+function applyPref(key,cls,btn){
+  var on=false; try{on=localStorage.getItem(key)==="1";}catch(e){}
+  document.documentElement.classList.toggle(cls,on);
+  document.getElementById(btn).setAttribute("aria-pressed",on?"true":"false");
+}
+applyPref("secondEyesDark","dark","dark-btn");
+applyPref("secondEyesBig","bigtext","bigtext-btn");
+[["dark-btn","secondEyesDark","dark"],["bigtext-btn","secondEyesBig","bigtext"]].forEach(function(t){
+  document.getElementById(t[0]).addEventListener("click",function(){
+    var on=!document.documentElement.classList.contains(t[2]);
+    document.documentElement.classList.toggle(t[2],on);
+    this.setAttribute("aria-pressed",on?"true":"false");
+    try{localStorage.setItem(t[1],on?"1":"0");}catch(e){}
+  });
+});
+function netStatus(){
+  var el=document.getElementById("net-status");
+  el.textContent=navigator.onLine?"● Online":"● Offline — still works";
+}
+window.addEventListener("online",netStatus); window.addEventListener("offline",netStatus); netStatus();
+/* Spanish toggle: main labels only, honest scope */
+var I18N={
+ "home-h":["I check quote math. Watch:","Reviso las cuentas. Mira:"],
+ "photo-btn":["📷 Photo of the notepad","📷 Foto de la libreta"],
+ "talk-btn":["🎤 Talk it","🎤 Dígalo"],
+ "manual-btn":["✏️ Type it fast","✏️ Escríbalo rápido"],
+ "check-btn":["Check the math","Revisar las cuentas"],
+ "confirm-check-btn":["These are right — check the math","Están bien — revisar"],
+ "add-line-btn":["+ Add a line","+ Añadir línea"],
+ "make-link-btn":["Make my proof link","Crear mi enlace de prueba"],
+ "print-btn":["Print the proof","Imprimir la prueba"],
+ "copy-link-btn":["Copy link","Copiar enlace"],
+ "history-h":["Past checks on this phone","Revisiones anteriores"],
+ "install-h":["Put Second Eyes on your home screen","Ponga Second Eyes en su pantalla"]
+};
+var lang="en"; try{lang=localStorage.getItem("secondEyesLang")||"en";}catch(e){}
+function applyLang(){
+  Object.keys(I18N).forEach(function(id){var el=document.getElementById(id);
+    if(el) el.textContent=I18N[id][lang==="es"?1:0];});
+  document.getElementById("lang-btn").textContent=lang==="es"?"English":"Español";
+  document.documentElement.lang=lang;
+}
+document.getElementById("lang-btn").addEventListener("click",function(){
+  lang=lang==="es"?"en":"es";
+  try{localStorage.setItem("secondEyesLang",lang);}catch(e){}
+  applyLang();
+});
+applyLang();
+/* 30-second sample tour */
+var TOUR=[
+ "1. That red card up top is a sample — I caught a $56 gap with zero taps from you.",
+ "2. Yours: snap a photo of the notepad, talk it, or type it fast. You confirm every line.",
+ "3. I check quantity × price and the total. Wrong lines get flagged with receipts.",
+ "4. Send proof to your customer by text, email, or print — errors only, full math, or verdict only.",
+ "5. Install it on your home screen and it works offline on the job site. Your quote never leaves this phone."
+];
+var tourStep=-1;
+document.getElementById("tour-btn").addEventListener("click",function(){
+  tourStep++;
+  var card=document.getElementById("tour-card");
+  if(tourStep>=TOUR.length){tourStep=-1;card.hidden=true;this.textContent="▶ 30-second tour";return;}
+  card.hidden=false;
+  card.innerHTML="<p class=\"lede\">"+esc(TOUR[tourStep])+"</p><p class=\"small soft\">Sample tour · step "+(tourStep+1)+" of "+TOUR.length+"</p>";
+  this.textContent=tourStep===TOUR.length-1?"Finish tour":"Next ▶";
+  card.scrollIntoView({behavior:"smooth",block:"center"});
+});
 
 /* ---------------- boot ---------------- */
 /* Click-and-it-pops-up-ready: sample verdict visible with zero taps. */
