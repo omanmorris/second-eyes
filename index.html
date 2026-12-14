@@ -200,6 +200,16 @@ footer a{color:var(--pine)}
     no app needed to read it.</p>
     <label for="contractor-name">Your name or business (shows first on the card)</label>
     <input type="text" id="contractor-name" placeholder="e.g. Your Company Framing" autocomplete="organization">
+    <details id="detail-fields" style="margin-top:12px">
+      <summary style="font-weight:650;cursor:pointer">Add job details (optional) &mdash; prices vary by place and build</summary>
+      <p class="small soft">Typed by you, never tracked. No GPS, nothing sent anywhere &mdash; details only ride on the proof you choose to send.</p>
+      <label for="detail-place">City / state or ZIP</label>
+      <input type="text" id="detail-place" placeholder="e.g. Great Falls, MT or 59401" autocomplete="off">
+      <label for="detail-job">Job type / build</label>
+      <input type="text" id="detail-job" placeholder="e.g. House framing, deck, remodel" autocomplete="off">
+      <label for="detail-supplier">Supplier name</label>
+      <input type="text" id="detail-supplier" placeholder="e.g. Lumber yard name" autocomplete="off">
+    </details>
     <p style="font-weight:650;margin-bottom:0">What should the card show?</p>
     <div class="choices" role="radiogroup" aria-label="What the proof card shows" id="redact-choices">
       <button type="button" class="choice" role="radio" aria-checked="true" data-mode="errors">
@@ -221,6 +231,7 @@ footer a{color:var(--pine)}
     <div id="share-out" hidden>
       <p><b>Your proof link</b> <span class="small soft">(the proof rides inside the link &mdash; no server, nothing stored)</span></p>
       <div class="linkbox num" id="proof-link-text"></div>
+      <p class="small" id="detail-print" hidden></p>
       <p class="small">Check-code: <b class="num" id="proof-code"></b>
       <span class="soft">&mdash; if anyone edits the numbers, this code stops matching.</span></p>
       <div class="stack">
@@ -491,10 +502,24 @@ function b64urlDecode(s) {
   for (i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   return new TextDecoder().decode(bytes);
 }
-function buildProofPayload(result, contractor, mode) {
+function detailText(d) {
+  if (!d) return "";
+  var bits = [];
+  if (d.place) bits.push(d.place);
+  if (d.job) bits.push(d.job);
+  if (d.supplier) bits.push("Supplier: " + d.supplier);
+  return bits.join(" \u00b7 ");
+}
+function readDetails() {
+  var g = function (id) { var el = document.getElementById(id); return el ? el.value.trim().slice(0, 80) : ""; };
+  var d = { place: g("detail-place"), job: g("detail-job"), supplier: g("detail-supplier") };
+  return detailText(d) ? d : null;
+}
+function buildProofPayload(result, contractor, mode, details) {
   var p = { v: 1, contractor: contractor || "", mode: mode,
     level: result.level, word: result.word, sample: !!result.sample,
     date: new Date().toISOString().slice(0, 10) };
+  if (details && detailText(details)) p.details = details;
   if (mode === "verdict") {
     p.sentence = result.level === "green"
       ? "Checked line by line. The math verified."
@@ -555,6 +580,7 @@ function renderProofView() {
     "<p class=\"soft\" style=\"margin-bottom:0\">Proof of a checked quote" +
     (p.sample ? " &nbsp;<span class=\"pill\">SAMPLE DEMO</span>" : "") + "</p>" +
     "<h1>" + who + " checked the math for you.</h1>" +
+    (detailText(p.details) ? "<p class=\"soft\" style=\"margin-top:0\">" + esc(detailText(p.details)) + "</p>" : "") +
     verdictCard(p) +
     "<div class=\"card\"><h2 style=\"margin-top:0\">What this means</h2><p>" + means + "</p>" +
     "<p class=\"small soft num\">Checked " + esc(p.date || "") +
@@ -641,13 +667,16 @@ document.getElementById("make-link-btn").addEventListener("click", function () {
   if (!lastResult) return;
   var name = document.getElementById("contractor-name").value.trim();
   try { localStorage.setItem("secondEyesContractor", name); } catch (e) {}
-  var payload = buildProofPayload(lastResult, name, redactMode);
+  var payload = buildProofPayload(lastResult, name, redactMode, readDetails());
   var url = proofLink(payload);
   document.getElementById("proof-link-text").textContent = url;
   document.getElementById("proof-code").textContent = payload.code;
   document.getElementById("preview-link").href = url;
+  var dt = detailText(payload.details);
+  var dp = document.getElementById("detail-print");
+  dp.hidden = !dt; dp.textContent = dt;
   var smsBody = "Here's the proof I checked your quote math" +
-    (payload.sample ? " (sample demo)" : "") + ": " + url;
+    (payload.sample ? " (sample demo)" : "") + (dt ? " — " + dt : "") + ": " + url;
   /* sms: with ?&body= works on iOS and Android; user picks the person. */
   document.getElementById("sms-link").href = "sms:?&body=" + encodeURIComponent(smsBody);
   document.getElementById("email-link").href = "mailto:?subject=" +
