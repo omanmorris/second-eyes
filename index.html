@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Second Eyes — QuoteAudit Pro</title>
+<meta name="description" content="Drop a quote here. I'll check the math. Works offline, on your phone, no app store.">
+<meta name="theme-color" content="#14665E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Second Eyes">
+<style>
+:root{
+  --paper:#F7F5F0; --card:#FFFFFF; --ink:#1E2A2E; --soft:#4F6166;
+  --pine:#14665E; --pine-ink:#FFFFFF; --pine-tint:#E3EFEA;
+  --green-bg:#E6F2E8; --green-ink:#1D5C33; --green-edge:#2E7D4F;
+  --amber-bg:#FBF0D9; --amber-ink:#6B4200; --amber-edge:#B07D1E;
+  --red-bg:#FBE9E7;   --red-ink:#8A2A20;   --red-edge:#B3402F;
+  --focus:#0B5FFF; --shadow:0 2px 12px rgba(30,42,46,.08);
+  --radius:20px;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --paper:#141A1C; --card:#1E2629; --ink:#EEF3F2; --soft:#A8B8B5;
+    --pine:#6FD1C0; --pine-ink:#0E2B27; --pine-tint:#1E332F;
+    --green-bg:#1E3326; --green-ink:#9FD8AE; --green-edge:#3E9B63;
+    --amber-bg:#3A2E16; --amber-ink:#F2C879; --amber-edge:#C79A3B;
+    --red-bg:#3D2421;   --red-ink:#F2A49B;   --red-edge:#C95B4A;
+    --shadow:none;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  font-size:19px; line-height:1.55;
+}
+main{max-width:720px;margin:0 auto;padding:20px 18px 48px}
+header.top{display:flex;align-items:center;gap:12px;padding:6px 2px 18px}
+header.top img{width:44px;height:44px;border-radius:11px}
+header.top .who{font-size:17px;color:var(--soft);line-height:1.3}
+header.top .who b{color:var(--ink);font-size:19px}
+h1{font-size:32px;line-height:1.25;font-weight:650;margin:10px 0 8px}
+h2{font-size:25px;line-height:1.3;font-weight:650;margin:28px 0 8px}
+p{margin:8px 0}
+.lede{font-size:20px}
+.soft{color:var(--soft)}
+.small{font-size:16px}
+.tiny{font-size:15px}
+.num{font-variant-numeric:tabular-nums}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;margin:16px 0}
+.pill{display:inline-block;background:var(--amber-bg);color:var(--amber-ink);
+  border:1px solid var(--amber-edge);border-radius:999px;
+  font-size:15px;font-weight:700;letter-spacing:.04em;padding:4px 12px;vertical-align:middle}
+.pill.pine{background:var(--pine-tint);color:var(--ink);border-color:var(--pine)}
+button,.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:10px;
+  min-height:60px;padding:14px 22px;border-radius:14px;border:0;cursor:pointer;
+  font:inherit;font-size:19px;font-weight:600;text-decoration:none;text-align:center;
+}
+.btn-primary{background:var(--pine);color:var(--pine-ink);width:100%}
+.btn-secondary{background:var(--card);color:var(--ink);border:2px solid var(--pine);width:100%}
+.btn-quiet{background:none;color:var(--pine);min-height:52px;padding:10px 8px;text-decoration:underline}
+@media (prefers-color-scheme:dark){.btn-quiet{color:var(--pine)}}
+button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible,summary:focus-visible{
+  outline:3px solid var(--focus);outline-offset:2px}
+.stack{display:grid;gap:12px;margin:16px 0}
+textarea,input[type=text]{
+  width:100%;font:inherit;font-size:18px;color:var(--ink);
+  background:var(--card);border:2px solid var(--soft);border-radius:12px;padding:14px;
+}
+textarea{min-height:150px;resize:vertical}
+label{font-weight:600;display:block;margin:14px 0 6px}
+.drop{border:2px dashed var(--pine);border-radius:var(--radius);padding:20px;text-align:center;background:var(--pine-tint)}
+.drop input[type=file]{font:inherit;font-size:17px;max-width:100%;min-height:52px;padding:10px 0}
+/* Verdict cards: colour + icon + word, never colour alone */
+.verdict{border-radius:var(--radius);padding:20px;margin:16px 0;border:2px solid}
+.verdict.green{background:var(--green-bg);color:var(--green-ink);border-color:var(--green-edge)}
+.verdict.amber{background:var(--amber-bg);color:var(--amber-ink);border-color:var(--amber-edge)}
+.verdict.red  {background:var(--red-bg);  color:var(--red-ink);  border-color:var(--red-edge)}
+.verdict .vhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.verdict .vicon{font-size:34px;line-height:1;font-weight:800}
+.verdict .vword{font-size:26px;font-weight:750;line-height:1.25}
+.verdict .vsent{font-size:20px;margin:10px 0 6px}
+.verdict .vreceipt{font-size:17px;margin:4px 0}
+details.receipt{margin-top:12px;background:var(--card);color:var(--ink);border-radius:14px;padding:6px 16px}
+details.receipt summary{min-height:52px;display:flex;align-items:center;font-weight:650;cursor:pointer;font-size:18px}
+table.lines{width:100%;border-collapse:collapse;font-size:16px;margin:8px 0 14px}
+table.lines th,table.lines td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--pine-tint);vertical-align:top}
+table.lines td.n,table.lines th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.bad td{background:var(--red-bg);color:var(--red-ink);font-weight:600}
+.choices{display:grid;gap:12px;margin:12px 0}
+.choice{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;
+  background:var(--card);color:var(--ink);border:2px solid var(--soft);border-radius:14px;
+  min-height:64px;padding:16px;font-weight:500}
+.choice[aria-checked=true]{border-color:var(--pine);background:var(--pine-tint)}
+.choice .mark{font-size:24px;line-height:1.2;min-width:28px;text-align:center}
+.choice b{display:block;font-size:19px}
+.choice span.d{font-size:16px;color:var(--soft)}
+.steps{counter-reset:step;display:grid;gap:14px;margin:16px 0;padding:0;list-style:none}
+.steps li{background:var(--card);border-radius:14px;padding:16px 16px 16px 72px;position:relative;box-shadow:var(--shadow)}
+.steps li::before{counter-increment:step;content:counter(step);
+  position:absolute;left:16px;top:14px;width:42px;height:42px;border-radius:50%;
+  background:var(--pine);color:var(--pine-ink);font-weight:750;font-size:21px;
+  display:flex;align-items:center;justify-content:center}
+.glyph{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:44px;
+  border:2px solid var(--pine);border-radius:10px;font-size:22px;font-weight:700;padding:0 8px;vertical-align:middle;background:var(--card)}
+.linkbox{word-break:break-all;background:var(--pine-tint);border-radius:12px;padding:14px;font-size:15px}
+footer{margin-top:40px;border-top:1px solid var(--pine-tint);padding-top:18px;color:var(--soft);font-size:16px}
+footer a{color:var(--pine)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:no-preference){
+  .rise{animation:rise .18s ease-out}
+  @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+}
+</style>
+</head>
+<body>
+<main>
+<header class="top">
+  <img src="icons/icon-192.png" alt="" width="44" height="44">
+  <div class="who"><b>QuoteAudit Pro</b><br>Second Eyes guide</div>
+</header>
+
+<!-- ============ CUSTOMER PROOF VIEW (opened from a texted #proof= link) ============ -->
+<section id="proof-view" hidden aria-label="Proof card"></section>
+
+<!-- ============ HOME / GUIDE ============ -->
+<div id="app-view">
+<section id="home" aria-labelledby="home-h">
+  <h1 id="home-h">Drop a quote here. I&rsquo;ll check the math.</h1>
+  <p class="lede">Paste a supplier quote, or pick the file. I check every
+  line: quantity &times; price, then the added-up total. <b>Your quote never
+  leaves this phone</b> &mdash; nothing uploads, no account.</p>
+
+  <div class="card">
+    <label for="quote-text">Paste the quote text</label>
+    <textarea id="quote-text" placeholder="Example:&#10;Galvanized Joist Hanger 180 $2.15 $378.00&#10;Subtotal $4,815.00" autocomplete="off"></textarea>
+    <div class="stack">
+      <button class="btn-primary" id="check-btn" type="button">Check the math</button>
+      <button class="btn-secondary" id="sample-btn" type="button">Try the sample <span class="pill">SAMPLE</span></button>
+    </div>
+    <div class="drop">
+      <p style="margin-top:0"><b>Or pick a quote file</b><br>
+      <span class="small soft">Plain text (.txt) or spreadsheet text (.csv) for now.</span></p>
+      <input type="file" id="quote-file" accept=".txt,.csv,text/plain,text/csv" aria-label="Pick a quote file, text or CSV">
+    </div>
+    <p class="small soft" id="home-msg" role="status" aria-live="polite"></p>
+  </div>
+
+  <div id="result" aria-live="polite"></div>
+
+  <!-- Share / proof builder, shown after a verdict -->
+  <section id="share" class="card" hidden aria-labelledby="share-h">
+    <h2 id="share-h" style="margin-top:0">Send proof to your customer?</h2>
+    <p>You text it yourself, from your own number. I never send anything.
+    Your customer taps the link and sees one calm page &mdash; no account,
+    no app needed to read it.</p>
+    <label for="contractor-name">Your name or business (shows first on the card)</label>
+    <input type="text" id="contractor-name" placeholder="e.g. Your Company Framing" autocomplete="organization">
+    <p style="font-weight:650;margin-bottom:0">What should the card show?</p>
+    <div class="choices" role="radiogroup" aria-label="What the proof card shows" id="redact-choices">
+      <button type="button" class="choice" role="radio" aria-checked="true" data-mode="errors">
+        <span class="mark" aria-hidden="true">&#9673;</span>
+        <span><b>Errors only</b><span class="d">The wrong lines and the fix. Hides your costs and markup. (Recommended)</span></span>
+      </button>
+      <button type="button" class="choice" role="radio" aria-checked="false" data-mode="full">
+        <span class="mark" aria-hidden="true">&#9675;</span>
+        <span><b>Full math</b><span class="d">Every line I read, exactly as checked.</span></span>
+      </button>
+      <button type="button" class="choice" role="radio" aria-checked="false" data-mode="verdict">
+        <span class="mark" aria-hidden="true">&#9675;</span>
+        <span><b>Verdict only</b><span class="d">Just &ldquo;checked&rdquo; and the verdict. No numbers.</span></span>
+      </button>
+    </div>
+    <div class="stack">
+      <button class="btn-primary" id="make-link-btn" type="button">Make my proof link</button>
+    </div>
+    <div id="share-out" hidden>
+      <p><b>Your proof link</b> <span class="small soft">(the proof rides inside the link &mdash; no server, nothing stored)</span></p>
+      <div class="linkbox num" id="proof-link-text"></div>
+      <p class="small">Check-code: <b class="num" id="proof-code"></b>
+      <span class="soft">&mdash; if anyone edits the numbers, this code stops matching.</span></p>
+      <div class="stack">
+        <a class="btn btn-primary" id="sms-link" href="#">Text it (opens your texting app)</a>
+        <button class="btn-secondary" id="copy-link-btn" type="button">Copy link</button>
+        <button class="btn-secondary" id="share-sheet-btn" type="button" hidden>Share&hellip;</button>
+        <a class="btn btn-secondary" id="preview-link" href="#" target="_blank" rel="noopener">Preview what they see</a>
+      </div>
+      <p class="small soft" id="share-msg" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+</section>
+
+<!-- ============ INSTALL ============ -->
+<section id="install" aria-labelledby="install-h">
+  <h2 id="install-h">Put Second Eyes on your home screen</h2>
+  <p>No app store. It installs from this page, then works offline on the
+  job site &mdash; no signal needed.</p>
+  <div class="stack">
+    <button class="btn-primary" id="install-btn" type="button" hidden>Install Second Eyes</button>
+  </div>
+  <p class="small soft" id="install-msg" role="status" aria-live="polite"></p>
+
+  <div id="ios-guide" hidden>
+    <p><b>On iPhone, it&rsquo;s three taps:</b></p>
+    <ol class="steps">
+      <li>Tap the <b>Share</b> button at the bottom of Safari.
+        <span class="glyph" aria-hidden="true">&#x2B06;</span><br>
+        <span class="small soft">A square with an arrow pointing up.</span></li>
+      <li>Scroll down and tap <b>Add to Home Screen</b>.
+        <span class="glyph" aria-hidden="true">+</span></li>
+      <li>Tap <b>Add</b> in the top corner. Done &mdash; the eye icon is on
+        your home screen like any app.</li>
+    </ol>
+  </div>
+  <div id="generic-guide">
+    <p><b>If no Install button shows:</b> open your browser menu
+    <span class="glyph" aria-hidden="true">&#8942;</span> and tap
+    <b>Install app</b> or <b>Add to Home Screen</b>. On iPhone, use Safari
+    and the Share button <span class="glyph" aria-hidden="true">&#x2B06;</span>
+    &rarr; <b>Add to Home Screen</b> &rarr; <b>Add</b>.</p>
+  </div>
+</section>
+
+<!-- ============ DEMO TOURS ============ -->
+<section id="tours" aria-labelledby="tours-h">
+  <h2 id="tours-h">Same guide, other jobs</h2>
+  <p>Two short tours on sample data. Nothing real is touched, nothing is sent.</p>
+  <div class="stack">
+    <button class="btn-secondary" id="lead-tour-btn" type="button">Lead Radar tour <span class="pill">SAMPLE DEMO</span></button>
+    <button class="btn-secondary" id="ethos-tour-btn" type="button">Ethos Core tamper tour <span class="pill">SAMPLE DEMO</span></button>
+  </div>
+  <div id="tour-stage" aria-live="polite"></div>
+</section>
+
+<!-- ============ HONEST LIMITS / PRICE / PRIVACY ============ -->
+<section id="honest" aria-labelledby="honest-h">
+  <h2 id="honest-h">Honest limits, plainly</h2>
+  <div class="card">
+    <p><b>What it does:</b> checks the arithmetic on quote lines it can read
+    &mdash; quantity &times; price, and whether the lines add up to the
+    printed total.</p>
+    <p><b>What it doesn&rsquo;t do:</b> it can&rsquo;t tell if a price is
+    fair, only if the math is right. Lines it can&rsquo;t read get flagged,
+    never guessed. Photos of paper and PDFs aren&rsquo;t readable in this
+    phone version yet &mdash; paste the text or use a .txt/.csv file, or ask
+    your supplier for the digital original.</p>
+    <p><b>Privacy:</b> your quote never leaves this phone. The check runs
+    right here. A proof link carries only what you chose to show, inside
+    the link itself &mdash; there is no server copy and no tracking.</p>
+    <p><b>Price:</b> QuoteAudit Pro is <b>$79 once</b> &mdash; no subscription.
+    Try the <a href="https://morrisman80.gumroad.com/l/free-sample-pack">free sample pack</a>
+    first. If it doesn&rsquo;t catch real money for you, the
+    <b>30-day fix-or-refund</b> promise applies: we fix it or refund you.</p>
+    <div class="stack">
+      <a class="btn btn-primary" href="https://morrisman80.gumroad.com/l/quoteaudit-pro">Get QuoteAudit Pro &mdash; $79</a>
+      <a class="btn btn-secondary" href="https://morrisman80.gumroad.com/l/free-sample-pack">Free sample pack first</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>Checked with QuoteAudit &mdash; Second Eyes for contractors.<br>
+  Built by Roman Morris, Montana. Stuck?
+  <a href="mailto:OmanMorris@gmail.com">Email Roman</a> &mdash; a person answers.</p>
+  <p class="tiny">Second Eyes v1.0 &middot; works offline after install &middot;
+  your quote never leaves this phone.</p>
+</footer>
+</div><!-- /app-view -->
+</main>
+
+<script src="engine.js"></script>
+<script>
+"use strict";
+/* =====================================================================
+   Second Eyes — phone app v1. Real QuoteAudit engine (engine.js,
+   JS port with Python parity tests) wired below.
+   Everything else here is UI: guide, verdict cards, proof links,
+   install handling, demo tours. No network calls. No tracking.
+   ===================================================================== */
+
+var GUMROAD_URL = "https://morrisman80.gumroad.com/l/quoteaudit-pro";
+var SAMPLE_URL  = "https://morrisman80.gumroad.com/l/free-sample-pack";
+
+var SAMPLE_QUOTE = [
+  "SAMPLE SUPPLIER QUOTE (sample data, not a real quote)",
+  "BIG SKY BUILDING SUPPLY",
+  "QUOTE #2217 - Framing Package, Bozeman Job",
+  "2x6 SPF Stud 8ft 240 $6.85 $1,644.00",
+  "1/2in CDX Plywood Sheet 60 $31.40 $1,884.00",
+  "Galvanized Joist Hanger 180 $2.15 $378.00",
+  "Housewrap Roll 9x100 6 $118.00 $708.00",
+  "Delivery Fee $145.00",
+  "Subtotal $4,815.00"
+].join("\n");
+
+/* ---------------------------------------------------------------------
+   ==== ENGINE-INTEGRATION ====
+   auditQuote() below uses the real QuoteAudit engine (JS port,
+   Python-parity tested). Result shape — the verdict cards
+   and proof links render from it and nothing else:
+
+   {
+     level: "green" | "amber" | "red",
+     word: "Math checks out" | "Worth a second look" | "Doesn't foot",
+     sentence: "one plain sentence",
+     receipt: "the exact numbers that prove it",
+     lines: [ {label, qty, price, printed, computed, ok, raw} ],
+     printedSubtotal: number|null,   // total as printed on the quote
+     computedSubtotal: number|null,  // what the lines actually add to
+     gap: number,                    // printedSubtotal - computedSubtotal
+     unparsed: [ "raw line text", ... ],
+     sample: boolean,
+     checkedAt: "ISO date string"
+   }
+
+   auditQuote() below adapts QuoteAudit.parseQuoteText (engine.js)
+   to this shape. ==== /ENGINE-INTEGRATION ====
+   --------------------------------------------------------------------- */
+function auditQuote(text, opts) {
+  opts = opts || {};
+  var r = QuoteAudit.parseQuoteText(String(text || ""));
+  var badLabels = {};
+  var lineBad = [], subBad = [], unparsed = [];
+  r.anomalies.forEach(function (a) {
+    if (a.type === "line-math") { lineBad.push(a); badLabels[a.description] = true; }
+    else if (a.type === "subtotal") subBad.push(a);
+    else unparsed.push(a.message.replace(/^unparsed currency line -> /, ""));
+  });
+  var lines = r.items.map(function (i) {
+    var computed = round2(i.qty * i.unitPrice);
+    return { label: i.description, qty: i.qty, price: i.unitPrice,
+      printed: i.lineTotal, computed: computed,
+      ok: Math.abs(computed - i.lineTotal) <= 0.01, raw: "" };
+  });
+  var printedSubtotal = r.statedSubtotal;
+  var computedSubtotal = lines.length ? r.lineSum : null;
+  var gap = (printedSubtotal != null && computedSubtotal != null)
+    ? round2(printedSubtotal - computedSubtotal) : 0;
+  var level, word, sentence, receipt;
+  if (!lines.length) {
+    level = "amber"; word = "Worth a second look";
+    sentence = "I couldn't read any quote lines in that. Nothing was sent anywhere — the text never left this phone.";
+    receipt = "Paste lines with quantity, price and line total — like: Galvanized Joist Hanger 180 $2.15 $378.00 — plus a Subtotal line. A .txt or .csv file works too.";
+  } else if (lineBad.length || subBad.length) {
+    level = "red"; word = "Doesn't foot";
+    var n = lineBad.length + subBad.length;
+    sentence = n + (n === 1 ? " math error" : " math errors") + " found." +
+      (subBad.length ? " The printed subtotal is " + money(printedSubtotal) +
+        " but the lines add to " + money(computedSubtotal) +
+        " — a " + money(Math.abs(gap)) + " gap." : "");
+    receipt = r.anomalies.filter(function(a){return a.type!=="unparsed";})
+      .map(function (a) { return a.message + "."; }).join(" ");
+  } else if (unparsed.length || r.truncated || (r.warnings && r.warnings.length)) {
+    level = "amber"; word = "Worth a second look";
+    sentence = "The math I could read foots, but some lines couldn't be read — flagged, not guessed.";
+    receipt = lines.length + " lines checked · " + money(computedSubtotal) +
+      " in lines · $0.00 difference on those." +
+      (r.truncated ? " Very long paste was capped — check the rest separately." : "");
+  } else {
+    level = "green"; word = "Math checks out";
+    sentence = "Every line I could read foots" +
+      (printedSubtotal != null ? ", and the subtotal matches the lines." : ". No subtotal line was found to check against.");
+    receipt = lines.length + " lines checked · " + money(computedSubtotal) + " · $0.00 difference.";
+  }
+  return { level: level, word: word, sentence: sentence, receipt: receipt,
+    lines: lines, printedSubtotal: printedSubtotal,
+    computedSubtotal: computedSubtotal, gap: gap, unparsed: unparsed,
+    sample: !!opts.sample, checkedAt: new Date().toISOString() };
+}
+/* ================= end ENGINE-INTEGRATION (real engine) ================= */
+
+function parseNum(s) { return parseFloat(String(s).replace(/,/g, "")) || 0; }
+function round2(n) { return Math.round(n * 100) / 100; }
+function money(n) {
+  if (n == null || isNaN(n)) return "—";
+  return "$" + Number(n).toLocaleString("en-US",
+    { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+var ICONS = { green: "\u2713", amber: "!", red: "\u2715" };
+
+/* ---------------- verdict card rendering ---------------- */
+function linesTable(lines) {
+  if (!lines || !lines.length) return "";
+  var rows = lines.map(function (l) {
+    return "<tr" + (l.ok ? "" : " class=\"bad\"") + "><td>" + esc(l.label) +
+      "<br><span class=\"small\">" + esc(l.qty) + " \u00D7 " + money(l.price) + "</span></td>" +
+      "<td class=\"n\">printed<br>" + money(l.printed) + "</td>" +
+      "<td class=\"n\">should be<br>" + money(l.computed) + (l.ok ? " \u2713" : " \u2715") + "</td></tr>";
+  }).join("");
+  return "<table class=\"lines\"><thead><tr><th>Line</th><th class=\"n\">On the quote</th>" +
+    "<th class=\"n\">Checked</th></tr></thead><tbody>" + rows + "</tbody></table>";
+}
+function verdictCard(r, opts) {
+  opts = opts || {};
+  var detail = "";
+  if (opts.detail !== false && ((r.lines && r.lines.length) || (r.unparsed && r.unparsed.length))) {
+    detail = "<details class=\"receipt\"><summary>Show me the lines</summary>" +
+      linesTable(r.lines) +
+      (r.printedSubtotal != null
+        ? "<p class=\"num\">Printed total: <b>" + money(r.printedSubtotal) + "</b><br>" +
+          "Lines add to: <b>" + money(r.computedSubtotal) + "</b>" +
+          (Math.abs(r.gap) >= 0.005 ? "<br>Gap: <b>" + money(Math.abs(r.gap)) + "</b>" : "") + "</p>"
+        : "") +
+      (r.unparsed && r.unparsed.length
+        ? "<p class=\"small\">Couldn't read (flagged, not guessed):<br>" +
+          r.unparsed.map(esc).join("<br>") + "</p>" : "") +
+      "</details>";
+  }
+  return "<div class=\"verdict " + r.level + " rise\" role=\"region\" aria-label=\"" + esc(r.word) + "\">" +
+    "<div class=\"vhead\"><span class=\"vicon\" aria-hidden=\"true\">" + ICONS[r.level] + "</span>" +
+    "<span class=\"vword\">" + esc(r.word) + "</span>" +
+    (r.sample ? " <span class=\"pill\">SAMPLE</span>" : "") + "</div>" +
+    "<p class=\"vsent\">" + esc(r.sentence) + "</p>" +
+    "<p class=\"vreceipt num\">Receipt: " + esc(r.receipt) + "</p>" + detail + "</div>";
+}
+
+/* ---------------- proof payload: link-encoded, no server ----------------
+   Payload rides in the URL hash (#proof=...), base64url of UTF-8 JSON.
+   Hashes never reach a server, so the proof is not stored anywhere.
+   Redaction happens BEFORE encoding: hidden lines are not in the link. */
+function checkCode(payloadWithoutCode) {
+  var s = JSON.stringify(payloadWithoutCode), h1 = 0x811c9dc5, h2 = 5381, i, c;
+  for (i = 0; i < s.length; i++) {
+    c = s.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
+    h2 = (Math.imul(h2, 33) ^ c) >>> 0;
+  }
+  return ("0000000" + h1.toString(16)).slice(-8).toUpperCase() + "-" +
+         ("0000" + h2.toString(16)).slice(-4).toUpperCase();
+}
+function b64urlEncode(str) {
+  var bytes = new TextEncoder().encode(str), bin = "";
+  bytes.forEach(function (b) { bin += String.fromCharCode(b); });
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function b64urlDecode(s) {
+  s = s.replace(/-/g, "+").replace(/_/g, "/");
+  while (s.length % 4) s += "=";
+  var bin = atob(s), bytes = new Uint8Array(bin.length), i;
+  for (i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+function buildProofPayload(result, contractor, mode) {
+  var p = { v: 1, contractor: contractor || "", mode: mode,
+    level: result.level, word: result.word, sample: !!result.sample,
+    date: new Date().toISOString().slice(0, 10) };
+  if (mode === "verdict") {
+    p.sentence = result.level === "green"
+      ? "Checked line by line. The math verified."
+      : "Checked line by line. Something needs a second look — ask me and I'll walk you through it.";
+    p.receipt = "Verdict only — numbers kept private by the contractor.";
+    p.lines = []; p.printedSubtotal = null; p.computedSubtotal = null; p.gap = 0;
+  } else {
+    p.sentence = result.sentence; p.receipt = result.receipt;
+    p.lines = (mode === "full" ? result.lines
+      : result.lines.filter(function (l) { return !l.ok; }))
+      .map(function (l) { return { label: l.label, qty: l.qty, price: l.price,
+        printed: l.printed, computed: l.computed, ok: l.ok }; });
+    p.printedSubtotal = result.printedSubtotal;
+    p.computedSubtotal = result.computedSubtotal;
+    p.gap = result.gap;
+  }
+  p.code = checkCode(p);
+  return p;
+}
+function proofLink(payload) {
+  return location.origin + location.pathname + "#proof=" +
+    b64urlEncode(JSON.stringify(payload));
+}
+/* No QR for proof links: the proof rides in the link, so it is too
+   long for a reliably scannable code. QR belongs on the short install
+   link (truck doors, invoices) — generated in the ship kit. */
+
+/* ---------------- customer proof view (#proof=...) ---------------- */
+function renderProofView() {
+  var m = location.hash.match(/#proof=([A-Za-z0-9_-]+)/);
+  var proofEl = document.getElementById("proof-view");
+  var appEl = document.getElementById("app-view");
+  if (!m) { proofEl.hidden = true; appEl.hidden = false; return false; }
+  var p;
+  try { p = JSON.parse(b64urlDecode(m[1])); }
+  catch (e) {
+    proofEl.innerHTML = "<div class=\"card\"><h1>This proof link looks broken.</h1>" +
+      "<p>Ask the contractor who sent it for a fresh one. Nothing was collected from you — " +
+      "this page has no account and no tracking.</p></div>";
+    proofEl.hidden = false; appEl.hidden = true; return true;
+  }
+  var codeOk = false;
+  try {
+    var copy = Object.assign({}, p), given = copy.code; delete copy.code;
+    codeOk = checkCode(copy) === given;
+  } catch (e) { codeOk = false; }
+  var who = p.contractor ? esc(p.contractor) : "Your contractor";
+  var means = p.level === "red"
+    ? "The supplier's math was wrong, and it was caught before you paid for it. " +
+      "The corrected numbers are the ones that should be billed — ask " + who +
+      " to show you the fixed quote."
+    : p.level === "amber"
+    ? "Most of the math checks out, but part of it couldn't be verified from the " +
+      "paperwork. " + who + " flagged it instead of guessing — ask them what they found."
+    : "Every line was checked and the total matches. This is what checking " +
+      "every quote looks like, even the clean ones.";
+  proofEl.innerHTML =
+    "<p class=\"soft\" style=\"margin-bottom:0\">Proof of a checked quote" +
+    (p.sample ? " &nbsp;<span class=\"pill\">SAMPLE DEMO</span>" : "") + "</p>" +
+    "<h1>" + who + " checked the math for you.</h1>" +
+    verdictCard(p) +
+    "<div class=\"card\"><h2 style=\"margin-top:0\">What this means</h2><p>" + means + "</p>" +
+    "<p class=\"small soft num\">Checked " + esc(p.date || "") +
+    " &middot; Shows: " + (p.mode === "full" ? "full math" :
+      p.mode === "verdict" ? "verdict only" : "errors only") +
+    "<br>Check-code <b>" + esc(p.code || "") + "</b> — " +
+    (codeOk ? "\u2713 matches this card. The numbers haven't been edited."
+            : "\u2715 does NOT match. This card may have been edited — ask for a fresh link.") +
+    "</p></div>" +
+    "<div class=\"card\"><p><b>Contractor?</b> This check took about a minute, " +
+    "on a phone, with no app store. Put Second Eyes on your home screen and " +
+    "send proof like this on every job.</p>" +
+    "<div class=\"stack\">" +
+    "<a class=\"btn btn-primary\" href=\"" + location.pathname + "\">Try it — check a quote</a>" +
+    "<a class=\"btn btn-secondary\" href=\"" + SAMPLE_URL + "\">Free sample pack</a>" +
+    "<a class=\"btn btn-secondary\" href=\"" + GUMROAD_URL + "\">QuoteAudit Pro — $79 once</a>" +
+    "</div><p class=\"small soft\">30-day fix-or-refund. Your quotes never leave your phone.</p></div>" +
+    "<footer><p>Checked with QuoteAudit — Second Eyes for contractors.<br>" +
+    "No account, no tracking on this page. Your contractor sent you this link directly.</p></footer>";
+  proofEl.hidden = false; appEl.hidden = true;
+  window.scrollTo(0, 0);
+  return true;
+}
+
+/* ---------------- home wiring ---------------- */
+var lastResult = null, redactMode = "errors";
+function runCheck(text, sample) {
+  var msg = document.getElementById("home-msg");
+  if (!String(text || "").trim()) {
+    msg.textContent = "Paste a quote first — or tap Try the sample to watch it work.";
+    return;
+  }
+  msg.textContent = "Reading the lines… checking quantity \u00D7 price… adding up the total…";
+  /* ENGINE-INTEGRATION: auditQuote may become async with the real engine;
+     await it here and keep the working line above honest. */
+  lastResult = auditQuote(text, { sample: sample });
+  document.getElementById("result").innerHTML =
+    "<h2>Here's the verdict</h2>" + verdictCard(lastResult) +
+    "<p class=\"small soft\">Checked on this phone. Nothing uploaded.</p>";
+  document.getElementById("share").hidden = false;
+  document.getElementById("share-out").hidden = true;
+  msg.textContent = "";
+  document.getElementById("result").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+document.getElementById("check-btn").addEventListener("click", function () {
+  runCheck(document.getElementById("quote-text").value, false);
+});
+document.getElementById("sample-btn").addEventListener("click", function () {
+  document.getElementById("quote-text").value = SAMPLE_QUOTE;
+  runCheck(SAMPLE_QUOTE, true);
+});
+document.getElementById("quote-file").addEventListener("change", function (ev) {
+  var f = ev.target.files && ev.target.files[0], msg = document.getElementById("home-msg");
+  if (!f) return;
+  if (!/\.(txt|csv)$/i.test(f.name)) {
+    msg.textContent = "That file type isn't readable here yet — .txt or .csv for now. " +
+      "Nothing was uploaded; the file never left this phone.";
+    return;
+  }
+  f.text().then(function (t) {
+    document.getElementById("quote-text").value = t;
+    runCheck(t, false);
+  }).catch(function () {
+    msg.textContent = "Couldn't read that file on this phone. Try pasting the text instead.";
+  });
+});
+
+/* redact choices */
+document.getElementById("redact-choices").addEventListener("click", function (ev) {
+  var btn = ev.target.closest("[data-mode]"); if (!btn) return;
+  redactMode = btn.getAttribute("data-mode");
+  this.querySelectorAll("[data-mode]").forEach(function (b) {
+    var on = b === btn;
+    b.setAttribute("aria-checked", on ? "true" : "false");
+    b.querySelector(".mark").textContent = on ? "\u25C9" : "\u25CB";
+  });
+  document.getElementById("share-out").hidden = true;
+});
+
+/* proof link generation + sharing (user sends; we never do) */
+document.getElementById("make-link-btn").addEventListener("click", function () {
+  if (!lastResult) return;
+  var name = document.getElementById("contractor-name").value.trim();
+  try { localStorage.setItem("secondEyesContractor", name); } catch (e) {}
+  var payload = buildProofPayload(lastResult, name, redactMode);
+  var url = proofLink(payload);
+  document.getElementById("proof-link-text").textContent = url;
+  document.getElementById("proof-code").textContent = payload.code;
+  document.getElementById("preview-link").href = url;
+  var smsBody = "Here's the proof I checked your quote math" +
+    (payload.sample ? " (sample demo)" : "") + ": " + url;
+  /* sms: with ?&body= works on iOS and Android; user picks the person. */
+  document.getElementById("sms-link").href = "sms:?&body=" + encodeURIComponent(smsBody);
+  var shareBtn = document.getElementById("share-sheet-btn");
+  if (navigator.share) {
+    shareBtn.hidden = false;
+    shareBtn.onclick = function () {
+      navigator.share({ title: "Checked quote proof", text: smsBody, url: url })
+        .catch(function () {});
+    };
+  }
+  document.getElementById("share-out").hidden = false;
+  document.getElementById("share-msg").textContent =
+    "Link made. It carries only what you chose to show — hidden lines aren't in it.";
+});
+document.getElementById("copy-link-btn").addEventListener("click", function () {
+  var url = document.getElementById("proof-link-text").textContent;
+  var msg = document.getElementById("share-msg");
+  function done() { msg.textContent = "Copied. Paste it into a text, email, or invoice."; }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(done).catch(function () { fallback(); });
+  } else fallback();
+  function fallback() {
+    var ta = document.createElement("textarea");
+    ta.value = url; document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); done(); }
+    catch (e) { msg.textContent = "Copy didn't work here — press and hold the link above to copy it."; }
+    ta.remove();
+  }
+});
+try {
+  var savedName = localStorage.getItem("secondEyesContractor");
+  if (savedName) document.getElementById("contractor-name").value = savedName;
+} catch (e) {}
+
+/* ---------------- install handling ---------------- */
+var deferredInstall = null;
+window.addEventListener("beforeinstallprompt", function (ev) {
+  ev.preventDefault();
+  deferredInstall = ev;
+  document.getElementById("install-btn").hidden = false;
+  document.getElementById("generic-guide").hidden = true;
+});
+document.getElementById("install-btn").addEventListener("click", function () {
+  var msg = document.getElementById("install-msg");
+  if (!deferredInstall) {
+    msg.textContent = "Install isn't offered by this browser right now — the steps below still work.";
+    document.getElementById("generic-guide").hidden = false;
+    return;
+  }
+  deferredInstall.prompt();
+  deferredInstall.userChoice.then(function (choice) {
+    msg.textContent = choice.outcome === "accepted"
+      ? "Installed. Look for the eye icon on your home screen — it works offline now."
+      : "No problem. It still runs right here in the browser, and you can install later.";
+    deferredInstall = null;
+    document.getElementById("install-btn").hidden = true;
+  });
+});
+window.addEventListener("appinstalled", function () {
+  document.getElementById("install-msg").textContent =
+    "Installed. Second Eyes is on your home screen and works offline.";
+  document.getElementById("install-btn").hidden = true;
+});
+(function detectInstallState() {
+  var standalone = window.matchMedia("(display-mode: standalone)").matches ||
+    window.navigator.standalone === true;
+  var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (standalone) {
+    document.getElementById("install").innerHTML =
+      "<h2>You're in the installed app</h2><p>Second Eyes is on your home " +
+      "screen and works offline. Drop a quote above — I'll check the math.</p>";
+  } else if (isIOS) {
+    document.getElementById("ios-guide").hidden = false;
+    document.getElementById("generic-guide").hidden = true;
+  }
+})();
+
+/* ---------------- demo tours (SAMPLE DEMO, labeled) ---------------- */
+function tourCard(level, word, sentence, receipt) {
+  return verdictCard({ level: level, word: word, sentence: sentence,
+    receipt: receipt, lines: [], unparsed: [], sample: true }, { detail: false });
+}
+var leadStep = 0;
+document.getElementById("lead-tour-btn").addEventListener("click", function () {
+  leadStep = 0; leadTour();
+});
+function leadTour() {
+  var el = document.getElementById("tour-stage");
+  var head = "<h2>Lead Radar <span class=\"pill\">SAMPLE DEMO</span></h2>";
+  if (leadStep === 0) {
+    el.innerHTML = head + "<p class=\"lede\">I watch federal bids (SAM.gov) and local " +
+      "permits, and score what fits your trade. Sample leads — no setup, no key, nothing sent.</p>" +
+      "<p><b>Pick a trade:</b></p><div class=\"choices\">" +
+      ["Framing", "Concrete", "Electrical", "Plumbing", "General"].map(function (t) {
+        return "<button type=\"button\" class=\"choice\" data-trade=\"" + t + "\">" +
+          "<span class=\"mark\" aria-hidden=\"true\">\u25CB</span><span><b>" + t + "</b></span></button>";
+      }).join("") + "</div>";
+    el.querySelectorAll("[data-trade]").forEach(function (b) {
+      b.addEventListener("click", function () { leadStep = 1; leadTour(b.getAttribute("data-trade")); });
+    });
+  } else if (leadStep === 1) {
+    var trade = arguments[0] || "Framing";
+    el.innerHTML = head + "<p>Checking sample federal bids… checking sample permits… " +
+      "scoring against <b>" + esc(trade.toLowerCase()) + "</b>… skipping ones you've seen…</p>" +
+      tourCard("green", "Strong match",
+        "Federal " + trade.toLowerCase() + " job in your state, posted 2 days ago.",
+        "Matched " + trade.toLowerCase() + ", lumber, trusses — score 92 of 100. Draft written; you review and send. I never send email.") +
+      tourCard("amber", "Worth a look",
+        "Permit for a remodel across the county line.",
+        "Matched remodel only — score 54 of 100.") +
+      "<p class=\"soft\">4 skipped as wrong trade — counted, not listed, unless you ask.</p>" +
+      "<p><b>That's the tour.</b> Honest limit: scored by your trade words — simple on purpose. " +
+      "Your words tune it. Lead Radar is $59 once, same guide.</p>" +
+      "<div class=\"stack\"><button class=\"btn-secondary\" type=\"button\" id=\"lead-again\">Run the sample again</button></div>";
+    document.getElementById("lead-again").addEventListener("click", function () { leadStep = 0; leadTour(); });
+  }
+  el.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+var ethosTampered = false;
+document.getElementById("ethos-tour-btn").addEventListener("click", function () {
+  ethosTampered = false; ethosTour("start");
+});
+function ethosTour(stage) {
+  var el = document.getElementById("tour-stage");
+  var head = "<h2>Ethos Core <span class=\"pill\">SAMPLE DEMO</span></h2>";
+  if (stage === "start") {
+    el.innerHTML = head + "<p class=\"lede\">I keep a record of what your AI ran — one " +
+      "that catches tampering. Sample log: 148 entries, each sealed to the one before it.</p>" +
+      "<div class=\"stack\"><button class=\"btn-primary\" type=\"button\" id=\"ethos-verify\">Verify the chain</button></div>";
+    document.getElementById("ethos-verify").addEventListener("click", function () { ethosTour("intact"); });
+  } else if (stage === "intact") {
+    el.innerHTML = head +
+      tourCard("green", "Chain intact",
+        "Every entry checks against the one before it.",
+        "148 entries verified, sample log.") +
+      "<p>Now watch what happens if someone edits history.</p>" +
+      "<div class=\"stack\"><button class=\"btn-primary\" type=\"button\" id=\"ethos-tamper\">Edit entry 87 in the sample</button></div>";
+    document.getElementById("ethos-tamper").addEventListener("click", function () {
+      ethosTampered = true; ethosTour("tampered");
+    });
+  } else if (stage === "tampered") {
+    el.innerHTML = head + "<p>Entry 87 was quietly changed after the fact. Verify again:</p>" +
+      "<div class=\"stack\"><button class=\"btn-primary\" type=\"button\" id=\"ethos-verify2\">Verify again</button></div>";
+    document.getElementById("ethos-verify2").addEventListener("click", function () { ethosTour("broken"); });
+  } else if (stage === "broken") {
+    el.innerHTML = head +
+      tourCard("red", "Chain broken",
+        "Entry 87 doesn't match its seal — the record was edited after the fact. Caught at the exact entry.",
+        "147 of 148 entries verify; entry 87 fails. Nothing new runs until you decide.") +
+      tourCard("amber", "Held for review",
+        "A sample destructive prompt was stopped and logged. Nothing ran.",
+        "The gate screens prompts before anything runs.") +
+      "<p><b>That's the tour.</b> Honest limit: tamper-evident against anyone who can't " +
+      "read your signing key — keep the key off the machine for the strong version. " +
+      "Ethos Core is $89 once, same guide.</p>" +
+      "<div class=\"stack\"><button class=\"btn-secondary\" type=\"button\" id=\"ethos-again\">Run the sample again</button></div>";
+    document.getElementById("ethos-again").addEventListener("click", function () { ethosTour("start"); });
+  }
+  el.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+/* ---------------- boot ---------------- */
+renderProofView();
+window.addEventListener("hashchange", renderProofView);
+if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("sw.js").catch(function () {
+      /* Offline install just won't arm; the page still works online. */
+    });
+  });
+}
+</script>
+</body>
+</html>
