@@ -114,6 +114,16 @@ tr.bad td{background:var(--red-bg);color:var(--red-ink);font-weight:600}
 footer{margin-top:40px;border-top:1px solid var(--pine-tint);padding-top:18px;color:var(--soft);font-size:16px}
 footer a{color:var(--pine)}
 [hidden]{display:none!important}
+.big3{display:grid;grid-template-columns:1fr;gap:12px;margin:16px 0}
+.big3 button{min-height:76px;font-size:22px}
+.line-row{display:grid;grid-template-columns:1fr 76px 96px 104px 48px;gap:8px;margin:8px 0}
+.line-row input{padding:10px;font-size:17px;min-width:0}
+.line-row button{min-height:52px;padding:8px}
+@media(max-width:560px){.line-row{grid-template-columns:1fr 64px 84px 92px 44px}}
+@media print{
+ body{background:#fff} header.top,#install,#tours,#honest,footer,.stack,.drop,#share .choices,#share label,#share input{display:none!important}
+ main{max-width:none} .card,.verdict{box-shadow:none}
+}
 @media (prefers-reduced-motion:no-preference){
   .rise{animation:rise .18s ease-out}
   @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
@@ -133,10 +143,39 @@ footer a{color:var(--pine)}
 <!-- ============ HOME / GUIDE ============ -->
 <div id="app-view">
 <section id="home" aria-labelledby="home-h">
-  <h1 id="home-h">Drop a quote here. I&rsquo;ll check the math.</h1>
-  <p class="lede">Paste a supplier quote, or pick the file. I check every
-  line: quantity &times; price, then the added-up total. <b>Your quote never
-  leaves this phone</b> &mdash; nothing uploads, no account.</p>
+  <h1 id="home-h">I check quote math. Watch:</h1>
+  <div id="result" aria-live="polite"></div>
+  <div class="stack">
+    <button class="btn-primary" id="install-btn-top" type="button" hidden>Put this on my phone &mdash; free</button>
+  </div>
+  <p class="lede">That was a sample. Now yours &mdash; pick the fastest way.
+  <b>Your quote never leaves this phone.</b></p>
+  <div class="big3">
+    <button class="btn-primary" id="photo-btn" type="button">&#128247; Photo of the notepad</button>
+    <button class="btn-secondary" id="talk-btn" type="button">&#127908; Talk it</button>
+    <button class="btn-secondary" id="manual-btn" type="button">&#9999;&#65039; Type it fast</button>
+  </div>
+  <input type="file" id="photo-input" accept="image/*" capture="environment" hidden aria-label="Take a photo of the quote">
+  <p class="small soft">Photo: first use downloads the reading tool (needs internet once, a few MB).
+  The photo itself is read on this phone, never uploaded. Handwriting is hard &mdash; you confirm
+  every line before I judge it. Talk: your phone's speech service may process your voice
+  (that's the phone maker, not us); nothing is stored here.</p>
+  <p class="small soft" id="input-msg" role="status" aria-live="polite"></p>
+
+  <section id="confirm" class="card" hidden aria-labelledby="confirm-h">
+    <h2 id="confirm-h" style="margin-top:0">Check these lines</h2>
+    <p>Fix anything read wrong. Then I check the math.</p>
+    <div class="line-row" aria-hidden="true"><b>Item</b><b>Qty</b><b>Price</b><b>Line total</b><span></span></div>
+    <div id="confirm-lines"></div>
+    <div class="stack">
+      <button class="btn-secondary" id="add-line-btn" type="button">+ Add a line</button>
+    </div>
+    <label for="confirm-total">Total on the quote (if written)</label>
+    <input type="text" id="confirm-total" inputmode="decimal" placeholder="e.g. 4815.00">
+    <div class="stack">
+      <button class="btn-primary" id="confirm-check-btn" type="button">These are right &mdash; check the math</button>
+    </div>
+  </section>
 
   <div class="card">
     <label for="quote-text">Paste the quote text</label>
@@ -152,8 +191,6 @@ footer a{color:var(--pine)}
     </div>
     <p class="small soft" id="home-msg" role="status" aria-live="polite"></p>
   </div>
-
-  <div id="result" aria-live="polite"></div>
 
   <!-- Share / proof builder, shown after a verdict -->
   <section id="share" class="card" hidden aria-labelledby="share-h">
@@ -188,6 +225,8 @@ footer a{color:var(--pine)}
       <span class="soft">&mdash; if anyone edits the numbers, this code stops matching.</span></p>
       <div class="stack">
         <a class="btn btn-primary" id="sms-link" href="#">Text it (opens your texting app)</a>
+        <a class="btn btn-secondary" id="email-link" href="#">Email it</a>
+        <button class="btn-secondary" id="print-btn" type="button">Print the proof</button>
         <button class="btn-secondary" id="copy-link-btn" type="button">Copy link</button>
         <button class="btn-secondary" id="share-sheet-btn" type="button" hidden>Share&hellip;</button>
         <a class="btn btn-secondary" id="preview-link" href="#" target="_blank" rel="noopener">Preview what they see</a>
@@ -248,9 +287,9 @@ footer a{color:var(--pine)}
     printed total.</p>
     <p><b>What it doesn&rsquo;t do:</b> it can&rsquo;t tell if a price is
     fair, only if the math is right. Lines it can&rsquo;t read get flagged,
-    never guessed. Photos of paper and PDFs aren&rsquo;t readable in this
-    phone version yet &mdash; paste the text or use a .txt/.csv file, or ask
-    your supplier for the digital original.</p>
+    never guessed. Photos: I read them on this phone and you confirm every line &mdash;
+    handwriting can be misread, so nothing is judged until you say the lines
+    are right. PDFs aren&rsquo;t readable yet.</p>
     <p><b>Privacy:</b> your quote never leaves this phone. The check runs
     right here. A proof link carries only what you chose to show, inside
     the link itself &mdash; there is no server copy and no tracking.</p>
@@ -542,7 +581,8 @@ function renderProofView() {
 
 /* ---------------- home wiring ---------------- */
 var lastResult = null, redactMode = "errors";
-function runCheck(text, sample) {
+function runCheck(text, sample, opts) {
+  opts = opts || {};
   var msg = document.getElementById("home-msg");
   if (!String(text || "").trim()) {
     msg.textContent = "Paste a quote first — or tap Try the sample to watch it work.";
@@ -553,12 +593,13 @@ function runCheck(text, sample) {
      await it here and keep the working line above honest. */
   lastResult = auditQuote(text, { sample: sample });
   document.getElementById("result").innerHTML =
-    "<h2>Here's the verdict</h2>" + verdictCard(lastResult) +
+    verdictCard(lastResult) +
     "<p class=\"small soft\">Checked on this phone. Nothing uploaded.</p>";
   document.getElementById("share").hidden = false;
   document.getElementById("share-out").hidden = true;
   msg.textContent = "";
-  document.getElementById("result").scrollIntoView({ behavior: "smooth", block: "start" });
+  if (!opts.noScroll)
+    document.getElementById("result").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 document.getElementById("check-btn").addEventListener("click", function () {
   runCheck(document.getElementById("quote-text").value, false);
@@ -609,6 +650,8 @@ document.getElementById("make-link-btn").addEventListener("click", function () {
     (payload.sample ? " (sample demo)" : "") + ": " + url;
   /* sms: with ?&body= works on iOS and Android; user picks the person. */
   document.getElementById("sms-link").href = "sms:?&body=" + encodeURIComponent(smsBody);
+  document.getElementById("email-link").href = "mailto:?subject=" +
+    encodeURIComponent("Checked quote proof") + "&body=" + encodeURIComponent(smsBody);
   var shareBtn = document.getElementById("share-sheet-btn");
   if (navigator.share) {
     shareBtn.hidden = false;
@@ -641,13 +684,145 @@ try {
   if (savedName) document.getElementById("contractor-name").value = savedName;
 } catch (e) {}
 
+
+/* ---------------- fast input: photo / talk / manual ----------------
+   Pure helpers (tested): extractQuoteLines, normalizeSpeech,
+   buildQuoteText. All input routes land in the same confirm table;
+   user confirms/edits before any verdict. */
+function normalizeSpeech(t){
+  return String(t||"")
+    .replace(/\bdollars?\b/gi," ").replace(/\bcents?\b/gi," ")
+    .replace(/\btimes\b/gi," x ").replace(/\bat\b/gi," ")
+    .replace(/,/g,"").replace(/\s+/g," ").trim();
+}
+function extractQuoteLines(text){
+  var lines=[], total=null;
+  String(text||"").split(/\n+/).forEach(function(raw){
+    var s=raw.trim(); if(!s) return;
+    var nums=(s.match(/-?\$?\d[\d,]*\.?\d*/g)||[]).map(function(x){return parseFloat(x.replace(/[$,]/g,""));});
+    if(/^(subtotal|total)\b/i.test(s)&&nums.length){ total=nums[nums.length-1]; return; }
+    if(nums.length>=3){
+      var label=s.replace(/-?\$?\d[\d,]*\.?\d*/g," ").replace(/\s+/g," ").trim()||"Item";
+      lines.push({label:label,qty:nums[nums.length-3],price:nums[nums.length-2],printed:nums[nums.length-1]});
+    } else if(nums.length===2){
+      lines.push({label:s.replace(/-?\$?\d[\d,]*\.?\d*/g," ").trim()||"Item",qty:nums[0],price:nums[1],printed:round2(nums[0]*nums[1])});
+    } else if(nums.length===1){
+      lines.push({label:s.replace(/-?\$?\d[\d,]*\.?\d*/g," ").trim()||"Item",qty:1,price:nums[0],printed:nums[0]});
+    }
+  });
+  return {lines:lines,total:total};
+}
+function buildQuoteText(lines,total){
+  var out=lines.filter(function(l){return l.label||l.qty;}).map(function(l){
+    return l.label+" "+l.qty+" $"+Number(l.price).toFixed(2)+" $"+Number(l.printed).toFixed(2);
+  });
+  if(total!=null&&total!==""&&!isNaN(total)) out.push("Subtotal $"+Number(total).toFixed(2));
+  return out.join("\n");
+}
+function confirmRow(l){
+  l=l||{label:"",qty:"",price:"",printed:""};
+  return '<div class="line-row">'+
+   '<input type="text" class="cl-label" value="'+esc(l.label)+'" aria-label="Item">'+
+   '<input type="text" class="cl-qty" inputmode="decimal" value="'+esc(l.qty)+'" aria-label="Quantity">'+
+   '<input type="text" class="cl-price" inputmode="decimal" value="'+esc(l.price)+'" aria-label="Price">'+
+   '<input type="text" class="cl-printed" inputmode="decimal" value="'+esc(l.printed)+'" aria-label="Line total">'+
+   '<button type="button" class="cl-del" aria-label="Remove line">&times;</button></div>';
+}
+function showConfirm(lines,total,msg){
+  var box=document.getElementById("confirm-lines");
+  box.innerHTML=(lines.length?lines:[{label:"",qty:"",price:"",printed:""}]).map(confirmRow).join("");
+  document.getElementById("confirm-total").value=(total==null?"":total);
+  document.getElementById("confirm").hidden=false;
+  document.getElementById("input-msg").textContent=msg||"";
+  document.getElementById("confirm").scrollIntoView({behavior:"smooth",block:"start"});
+}
+document.getElementById("confirm-lines").addEventListener("click",function(ev){
+  if(ev.target.classList.contains("cl-del")) ev.target.closest(".line-row").remove();
+});
+document.getElementById("add-line-btn").addEventListener("click",function(){
+  document.getElementById("confirm-lines").insertAdjacentHTML("beforeend",confirmRow());
+});
+document.getElementById("manual-btn").addEventListener("click",function(){
+  showConfirm([{label:"",qty:"",price:"",printed:""}],null,"Type each line: item, how many, price each, line total.");
+});
+document.getElementById("confirm-check-btn").addEventListener("click",function(){
+  var lines=[];
+  document.querySelectorAll("#confirm-lines .line-row").forEach(function(r){
+    var q=parseFloat(r.querySelector(".cl-qty").value),pr=parseFloat(r.querySelector(".cl-price").value),
+        pt=parseFloat(r.querySelector(".cl-printed").value);
+    if(isNaN(q)&&isNaN(pr)) return;
+    if(isNaN(pt)) pt=round2((q||1)*(pr||0));
+    lines.push({label:r.querySelector(".cl-label").value.trim()||"Item",qty:q||1,price:pr||0,printed:pt});
+  });
+  var total=parseFloat(document.getElementById("confirm-total").value);
+  var text=buildQuoteText(lines,isNaN(total)?null:total);
+  document.getElementById("quote-text").value=text;
+  runCheck(text,false);
+});
+/* Photo OCR: Tesseract.js loaded lazily ONLY on photo tap.
+   Honest gate: needs internet first time; photo processed on-device. */
+var ocrLoading=null;
+function loadOCR(){
+  if(window.Tesseract) return Promise.resolve();
+  if(ocrLoading) return ocrLoading;
+  ocrLoading=new Promise(function(res,rej){
+    var s=document.createElement("script");
+    s.src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+    s.onload=res; s.onerror=function(){ocrLoading=null;rej(new Error("load"));};
+    document.head.appendChild(s);
+  });
+  return ocrLoading;
+}
+document.getElementById("photo-btn").addEventListener("click",function(){
+  document.getElementById("photo-input").click();
+});
+document.getElementById("photo-input").addEventListener("change",function(ev){
+  var f=ev.target.files&&ev.target.files[0]; if(!f) return;
+  var msg=document.getElementById("input-msg");
+  msg.textContent="Loading the reading tool (internet needed this first time)… your photo stays on this phone.";
+  loadOCR().then(function(){
+    msg.textContent="Reading the photo on this phone…";
+    return Tesseract.recognize(f,"eng");
+  }).then(function(r){
+    var got=extractQuoteLines(r.data.text);
+    document.getElementById("quote-text").value=r.data.text;
+    showConfirm(got.lines,got.total,got.lines.length?
+      "Read "+got.lines.length+" lines. Fix anything wrong, then check.":
+      "Couldn't read lines from that photo. Type them fast below — photo never left this phone.");
+  }).catch(function(){
+    msg.textContent="Couldn't load the reading tool — no internet, or it failed. Type it fast or talk it instead. Photo never left this phone.";
+    showConfirm([],null,"");
+  });
+});
+/* Talk: Web Speech API where the browser offers it. */
+document.getElementById("talk-btn").addEventListener("click",function(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  var msg=document.getElementById("input-msg");
+  if(!SR){ msg.textContent="Talk isn't offered by this browser. Type it fast or take a photo."; return; }
+  var rec=new SR(); rec.lang="en-US"; rec.interimResults=false;
+  msg.textContent="Listening… say it like: joist hangers, 180, 2.15, 378. Then the total.";
+  rec.onresult=function(ev){
+    var t=ev.results[0][0].transcript;
+    var got=extractQuoteLines(normalizeSpeech(t));
+    document.getElementById("quote-text").value=t;
+    showConfirm(got.lines,got.total,"Heard: \u201C"+t+"\u201D — fix the lines, then check.");
+  };
+  rec.onerror=function(){ msg.textContent="Didn't catch that. Try again, or type it fast."; };
+  rec.start();
+});
+document.getElementById("print-btn").addEventListener("click",function(){window.print();});
+
 /* ---------------- install handling ---------------- */
 var deferredInstall = null;
 window.addEventListener("beforeinstallprompt", function (ev) {
   ev.preventDefault();
   deferredInstall = ev;
   document.getElementById("install-btn").hidden = false;
+  document.getElementById("install-btn-top").hidden = false;
   document.getElementById("generic-guide").hidden = true;
+});
+document.getElementById("install-btn-top").addEventListener("click", function () {
+  document.getElementById("install-btn").click();
 });
 document.getElementById("install-btn").addEventListener("click", function () {
   var msg = document.getElementById("install-msg");
@@ -770,7 +945,11 @@ function ethosTour(stage) {
 }
 
 /* ---------------- boot ---------------- */
-renderProofView();
+/* Click-and-it-pops-up-ready: sample verdict visible with zero taps. */
+if (!renderProofView()) {
+  document.getElementById("quote-text").value = SAMPLE_QUOTE;
+  runCheck(SAMPLE_QUOTE, true, { noScroll: true });
+}
 window.addEventListener("hashchange", renderProofView);
 if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
   window.addEventListener("load", function () {
