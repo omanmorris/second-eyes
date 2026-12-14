@@ -202,9 +202,11 @@ footer a{color:var(--pine)}
     <input type="text" id="contractor-name" placeholder="e.g. Your Company Framing" autocomplete="organization">
     <details id="detail-fields" style="margin-top:12px">
       <summary style="font-weight:650;cursor:pointer">Add job details (optional) &mdash; prices vary by place and build</summary>
-      <p class="small soft">Typed by you, never tracked. No GPS, nothing sent anywhere &mdash; details only ride on the proof you choose to send.</p>
+      <p class="small soft">Typed by you, never tracked. GPS only when you tap the button &mdash; it stays in the proof you send, nothing sent anywhere else. Edit or delete it before making your proof.</p>
       <label for="detail-place">City / state or ZIP</label>
       <input type="text" id="detail-place" placeholder="e.g. Great Falls, MT or 59401" autocomplete="off">
+      <button type="button" class="btn-secondary" id="gps-btn" style="margin-top:8px">&#128205; Use my GPS</button>
+      <p class="small soft" id="gps-msg" role="status" aria-live="polite"></p>
       <label for="detail-job">Job type / build</label>
       <input type="text" id="detail-job" placeholder="e.g. House framing, deck, remodel" autocomplete="off">
       <label for="detail-supplier">Supplier name</label>
@@ -660,6 +662,20 @@ document.getElementById("redact-choices").addEventListener("click", function (ev
     b.querySelector(".mark").textContent = on ? "\u25C9" : "\u25CB";
   });
   document.getElementById("share-out").hidden = true;
+});
+
+/* optional GPS: tap-only, coordinates rounded, no external API */
+document.getElementById("gps-btn").addEventListener("click", function () {
+  var msg = document.getElementById("gps-msg");
+  if (!navigator.geolocation) { msg.textContent = "GPS isn't available in this browser — type the place instead."; return; }
+  msg.textContent = "Asking your phone for location…";
+  navigator.geolocation.getCurrentPosition(function (pos) {
+    var lat = pos.coords.latitude.toFixed(3), lon = pos.coords.longitude.toFixed(3);
+    document.getElementById("detail-place").value = lat + ", " + lon;
+    msg.textContent = "Filled in rounded coordinates. Edit or delete them before making your proof.";
+  }, function () {
+    msg.textContent = "No location given — type the place instead. Nothing was sent anywhere.";
+  }, { timeout: 10000, maximumAge: 600000 });
 });
 
 /* proof link generation + sharing (user sends; we never do) */
